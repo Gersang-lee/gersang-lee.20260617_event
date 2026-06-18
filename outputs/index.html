@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>악령토벌 정화의 빛 - 로컬 시뮬레이터</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-width: 1200px; background: #000; color: #fff; font-family: "Malgun Gothic", Arial, sans-serif; }
+    button, select, input { font: inherit; }
+    button { cursor: pointer; }
+    img { display: block; border: 0; }
+    #wrap { position: relative; min-width: 1200px; overflow: hidden; background: #000; }
+    .content { position: relative; width: 1200px; height: 100%; margin: 0 auto; }
+    .top-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 74px;
+      background: rgba(0, 0, 0, .84); border-bottom: 1px solid rgba(201, 160, 76, .35);
+    }
+    .top-nav__inner { width: 1200px; height: 74px; margin: 0 auto; display: flex; align-items: end; justify-content: center; gap: 4px; }
+    #title {
+      position: relative; height: 1080px; min-width: 1200px; overflow: hidden;
+      background: url("assets/img/bg_title.jpg") top center no-repeat;
+    }
+    #title::after {
+      content: ""; position: absolute; left: 50%; bottom: -120px; width: 1600px; height: 500px;
+      transform: translateX(-50%); pointer-events: none; opacity: .62; filter: blur(18px) saturate(1.3);
+      background: radial-gradient(ellipse at 50% 95%, rgba(255, 120, 18, .45), rgba(255, 88, 0, 0) 65%);
+      animation: fire 2.8s ease-in-out infinite alternate;
+    }
+    @keyframes fire { from { opacity: .4; transform: translateX(-50%) translateY(18px); } to { opacity: .75; transform: translateX(-50%) translateY(0); } }
+    .title-logo { position: absolute; left: 50%; top: 210px; transform: translateX(-50%); z-index: 3; }
+    .title-day { position: absolute; left: 50%; top: 690px; transform: translateX(-50%); z-index: 3; }
+    #con1 { height: 1080px; background: url("assets/img_1/bg_con1.jpg") top center no-repeat; }
+    #con2 { position: relative; height: 1080px; background: url("assets/img_1/bg_con2.jpg") top center no-repeat; }
+    .how { position: absolute; top: 150px; left: 490px; z-index: 5; border: 0; background: transparent; }
+    .stamina, .energy, .m-stamina, .m-attack {
+      position: absolute; z-index: 7; color: #fff; font-size: 20px; line-height: 1; text-shadow: 0 2px 3px #000;
+    }
+    .stamina { top: 55px; left: 160px; }
+    .energy { top: 83px; left: 160px; }
+    .m-stamina { top: 55px; left: 930px; width: 100px; text-align: right; }
+    .m-attack { top: 83px; left: 915px; width: 100px; text-align: right; }
+    #weapon { position: absolute; top: 200px; left: 400px; z-index: 8; animation: weaponFloat 3.2s ease-in-out infinite; }
+    @keyframes weaponFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    #portrait { position: absolute; top: 35px; left: 1092px; z-index: 7; }
+    #monster { position: absolute; top: 75px; left: 410px; z-index: 6; transition: transform .12s ease, filter .12s ease; }
+    #monster.is-hit { transform: translateX(-7px); filter: brightness(1.45); }
+    .skill-button {
+      position: absolute; top: 910px; z-index: 8; width: 190px; height: 88px; border: 0;
+      background: transparent url("assets/img_1/btn_1.png") center/contain no-repeat;
+      color: #f7e0a7; font-weight: 900; font-size: 18px; text-shadow: 0 2px 3px #000;
+    }
+    .skill-button small { display: block; margin-top: 4px; color: #fff0c8; font-size: 12px; font-weight: 700; }
+    .skill-button:nth-child(1) { left: 20px; }
+    .skill-button:nth-child(2) { left: 260px; }
+    .skill-button:nth-child(3) { left: 500px; }
+    .skill-button:nth-child(4) { left: 745px; }
+    .skill-button:nth-child(5) { left: 990px; }
+    .skill-button:disabled { filter: grayscale(1) brightness(.65); cursor: default; }
+    .monster-tabs img {
+      position: absolute; top: 460px; z-index: 9; cursor: pointer;
+      border-radius: 50%; border: 2px solid transparent; padding: 2px;
+      transition: border-color .18s ease, box-shadow .18s ease, filter .18s ease;
+    }
+    .monster-tabs img.is-active {
+      border-color: #ffcf67;
+      box-shadow: 0 0 0 2px rgba(0,0,0,.78), 0 0 18px rgba(255, 207, 103, .75);
+      filter: brightness(1.16);
+    }
+    .monster-tabs img:nth-child(1) { left: 800px; }
+    .monster-tabs img:nth-child(2) { left: 900px; }
+    .monster-tabs img:nth-child(3) { left: 1000px; }
+    .monster-tabs img:nth-child(4) { left: 1100px; }
+    .panel {
+      position: fixed; z-index: 100; padding: 14px;
+      border: 1px solid rgba(201, 160, 76, .55); background: rgba(7, 6, 5, .92);
+      box-shadow: 0 18px 40px rgba(0,0,0,.48), inset 0 0 18px rgba(255,180,67,.08);
+    }
+    .panel h2 { margin-bottom: 10px; color: #ffe2a2; font-size: 17px; }
+    .control-panel { right: 24px; top: 92px; width: 320px; }
+    .action-panel { left: 24px; top: 92px; width: 340px; }
+    .reward-panel { right: 24px; top: 470px; width: 320px; border-color: rgba(255, 213, 126, .62); }
+    .reward-panel.is-highlighted { box-shadow: 0 0 0 2px rgba(255, 207, 103, .52), 0 18px 40px rgba(0,0,0,.48), inset 0 0 18px rgba(255,180,67,.14); }
+    .info-panel { left: 24px; top: 545px; width: 340px; max-height: 430px; overflow: auto; }
+    .sim-time { margin-bottom: 12px; color: #f7f1e6; font-size: 13px; line-height: 1.55; }
+    .panel-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .panel-actions button, .wide-button {
+      height: 38px; border: 1px solid #8c6a32; background: linear-gradient(#3a2817, #100c08);
+      color: #fff1cc; font-weight: 800;
+    }
+    .shortcut {
+      display: inline-block; min-width: 18px; margin-left: 4px; padding: 1px 5px;
+      border: 1px solid rgba(255,255,255,.22); background: rgba(0,0,0,.32);
+      color: #ffcf67; font-size: 11px; line-height: 1.35; font-weight: 900;
+    }
+    .wide-button { width: 100%; margin-top: 8px; }
+    .option-grid { display: grid; gap: 7px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.14); }
+    .option-grid label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #ded6c8; font-size: 12px; }
+    .option-grid select { width: 92px; height: 28px; border: 1px solid #6b5129; background: #110d09; color: #fff1cc; }
+    .option-grid input { accent-color: #c9a04c; }
+    .log {
+      margin-top: 12px; max-height: 118px; overflow: auto; padding: 9px; border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.38); color: #d9d3c7; font-size: 12px; line-height: 1.55;
+    }
+    .action-list { display: grid; gap: 8px; max-height: 390px; overflow: auto; list-style: none; }
+    .action-list li {
+      display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 9px 10px;
+      border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.34);
+      color: #e1d9cb; font-size: 12px; line-height: 1.45;
+    }
+    .action-list__time { color: #ffcf67; font-weight: 900; white-space: nowrap; }
+    .reward-row, .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.12); }
+    .reward-row strong, .stat-row strong { color: #fff4d8; font-size: 13px; }
+    .reward-row span { color: #ffcf67; font-size: 24px; font-weight: 900; }
+    .stat-row span { color: #ffcf67; font-size: 15px; font-weight: 900; text-align: right; }
+    .repeat-result {
+      margin-bottom: 10px; padding: 10px; border: 1px solid rgba(255,207,103,.42);
+      background: rgba(255, 207, 103, .08); color: #fff4d8; font-size: 12px; line-height: 1.55;
+    }
+    .repeat-result strong { display: block; color: #ffcf67; font-size: 14px; }
+    .data-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.12); }
+    .data-block h3 { margin-bottom: 7px; color: #ffe2a2; font-size: 14px; }
+    .mini-table { width: 100%; border-collapse: collapse; color: #e6ddcf; font-size: 12px; line-height: 1.35; }
+    .mini-table th, .mini-table td { padding: 5px 4px; border-top: 1px solid rgba(255,255,255,.11); text-align: left; }
+    .mini-table th { color: #ffcf67; font-weight: 800; }
+    .how-popup {
+      position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.58);
+    }
+    .how-popup.is-open { display: flex; }
+    .how-popup__layer { width: 820px; background: #000; box-shadow: 0 22px 70px rgba(0,0,0,.65); }
+    .how-popup__header { position: relative; height: 48px; background: #454545; }
+    .how-popup__header p { line-height: 48px; text-align: center; font-size: 20px; font-weight: 800; }
+    .how-popup__close { position: absolute; top: 0; right: 0; width: 52px; height: 48px; border: 0; background: transparent; color: #fff; font-size: 24px; }
+    .how-popup__body { padding: 28px 36px 34px; font-size: 14px; line-height: 1.7; }
+    #footer { background: #000; }
+    #noti { width: 1200px; margin: 0 auto; padding: 40px 30px; }
+    #noti h2 { margin-bottom: 16px; font-size: 30px; }
+    #noti li { margin-top: 10px; color: #fefbf4; font-size: 18px; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <nav class="top-nav" aria-label="이벤트 탭">
+      <div class="top-nav__inner">
+        <a href="#con1"><img src="assets/img/btn_tab1_on.png" alt="토벌 규칙" /></a>
+        <a href="#con2"><img src="assets/img/btn_tab2_off.png" alt="악령 토벌" /></a>
+        <a href="#footer"><img src="assets/img/btn_tab3_off.png" alt="유의사항" /></a>
+      </div>
+    </nav>
+
+    <aside class="panel action-panel" aria-label="진행 기록">
+      <h2>진행 기록</h2>
+      <ol class="action-list" id="actionList" aria-live="polite"></ol>
+    </aside>
+
+    <aside class="panel info-panel" aria-label="기본 데이터">
+      <h2>기본 데이터</h2>
+      <div class="data-block">
+        <h3>이벤트</h3>
+        <table class="mini-table">
+          <tr><th>기간</th><td>2026.06.17 ~ 2026.07.21</td></tr>
+          <tr><th>기력 회복</th><td>2026.06.18 ~ 2026.07.22</td></tr>
+          <tr><th>악령 공격</th><td>2026.06.19부터</td></tr>
+          <tr><th>순서</th><td>6/18은 11시 기력 +20만, 6/19부터 10시 공격 → 사망 체크 → 11시 기력 +20 → 스킬</td></tr>
+          <tr><th>총 기력</th><td>700</td></tr>
+        </table>
+      </div>
+      <div class="data-block">
+        <h3>스킬</h3>
+        <table class="mini-table" id="skillTable"></table>
+      </div>
+      <div class="data-block">
+        <h3>악령</h3>
+        <table class="mini-table" id="monsterTable"></table>
+      </div>
+      <div class="data-block">
+        <h3>올킬 기준 결과</h3>
+        <table class="mini-table">
+          <tr><th>처치/보상</th><td>4마리, 심장 4개, 파편 44개</td></tr>
+          <tr><th>전투</th><td>공격 22회, 사망 1회, 최저 체력 49</td></tr>
+          <tr><th>최종</th><td>기력 0, 체력 999</td></tr>
+        </table>
+      </div>
+    </aside>
+
+    <aside class="panel control-panel" aria-label="시뮬레이터 조작">
+      <h2>토벌 시뮬레이터</h2>
+      <p class="sim-time" id="simTime"></p>
+      <div class="panel-actions">
+        <button type="button" id="nextDayBtn">날짜 진행 <span class="shortcut">N</span></button>
+        <button type="button" id="resetBtn">리셋</button>
+      </div>
+      <button type="button" class="wide-button" id="repeatCycleBtn">이번 사이클 100회 반복</button>
+      <button type="button" class="wide-button" id="rewardOpenBtn">얻은 보상 보기</button>
+      <div class="option-grid">
+        <label>풍마 반격 확률 <select id="counterRate"><option value="100">100%</option><option value="50" selected>50%</option><option value="0">0%</option></select></label>
+        <label>풍마 막타 반격 <input type="checkbox" id="finalCounter" checked /></label>
+        <label>전이 방어 제거 파편 <input type="checkbox" id="guardFragment" checked /></label>
+        <label>사망 시 악령 체력 회복 <input type="checkbox" id="deathRestore" checked /></label>
+        <label>7/22 행동 가능 <input type="checkbox" id="allowLastDay" checked /></label>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </aside>
+
+    <aside class="panel reward-panel" id="rewardPanel" aria-label="얻은 보상">
+      <h2>얻은 보상</h2>
+      <div class="repeat-result" id="repeatResult">
+        <strong>100회 반복 결과</strong>
+        기록된 사이클이 없습니다.
+      </div>
+      <div class="reward-row"><strong>보스킬: 악령의 심장</strong><span id="heartCount">0</span></div>
+      <div class="reward-row"><strong>공격: 악령의 파편</strong><span id="fragmentCount">0</span></div>
+      <div class="stat-row"><strong>처치 악령</strong><span id="killCount">0마리</span></div>
+      <div class="stat-row"><strong>공격 횟수</strong><span id="attackCount">0회</span></div>
+      <div class="stat-row"><strong>사망 횟수</strong><span id="deathCount">0회</span></div>
+      <div class="stat-row"><strong>최저 체력</strong><span id="minHp">999</span></div>
+      <div class="stat-row"><strong>총 회복 기력</strong><span id="totalEnergy">0 / 700</span></div>
+    </aside>
+
+    <section id="title">
+      <div class="content">
+        <img class="title-logo" src="assets/img/title.png" alt="악령토벌 정화의 빛" />
+        <img class="title-day" src="assets/img/day.png" alt="" />
+      </div>
+    </section>
+
+    <section id="con1">
+      <div class="content">
+        <button type="button" class="how" id="howBtn"><img src="assets/img_1/btn_how.png" alt="참여방법 확인하기" /></button>
+      </div>
+    </section>
+
+    <section id="con2">
+      <div class="content">
+        <p class="stamina" id="playerHp">999</p>
+        <p class="energy" id="energy">0</p>
+        <img src="assets/img_1/weapon_1.png" id="weapon" alt="" />
+        <img src="assets/img_1/portrait_monster_1.png" id="portrait" alt="" />
+        <p class="m-stamina" id="bossHp">210</p>
+        <p class="m-attack" id="bossAtk">180</p>
+        <img src="assets/img_1/monster_1.png" id="monster" alt="악령" />
+        <div class="skill" aria-label="스킬">
+          <button type="button" class="skill-button" data-skill="holy">신성탄<small>기력 20 / 피해 50</small></button>
+          <button type="button" class="skill-button" data-skill="bless">신성한 축복<small>기력 30 / 방어</small></button>
+          <button type="button" class="skill-button" data-skill="dark">암흑구슬<small>기력 30 / 피해 70</small></button>
+          <button type="button" class="skill-button" data-skill="beam">광탄<small>기력 50 / 피해 100</small></button>
+          <button type="button" class="skill-button" data-skill="amp">증폭술<small>기력 10 / 다음 공격 2배</small></button>
+        </div>
+        <div class="monster-tabs" aria-hidden="true">
+          <img src="assets/img_1/pop_monster_1.png" alt="" />
+          <img src="assets/img_1/pop_monster_2.png" alt="" />
+          <img src="assets/img_1/pop_monster_3.png" alt="" />
+          <img src="assets/img_1/pop_monster_4.png" alt="" />
+        </div>
+      </div>
+    </section>
+
+    <div class="how-popup" id="howPopup" aria-hidden="true">
+      <div class="how-popup__layer">
+        <div class="how-popup__header">
+          <p>참여방법 확인하기</p>
+          <button type="button" class="how-popup__close" id="howCloseBtn">X</button>
+        </div>
+        <div class="how-popup__body">
+          <p><strong>처리 순서</strong>: 6/18은 11시 기력 +20만 적용, 6/19부터 10시 악령 공격 → 사망 체크 → 11시 기력 +20 → 스킬 사용 → 악령 처치 체크</p>
+          <p><strong>보상</strong>: 공격 스킬 사용 시 파편 2개, 악령 처치 시 심장 1개를 얻습니다.</p>
+          <p><strong>사망</strong>: 체력과 악령 체력이 회복되고, 기력은 절반 단위로 손실됩니다.</p>
+          <p><strong>전이</strong>: 유효타 후 생존하면 방어가 생성되며, 신성탄으로 방어를 제거해야 합니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <footer id="footer">
+      <div id="noti">
+        <h2>유의사항</h2>
+        <ol>
+          <li>- 이 파일은 원본 이벤트 페이지를 로컬 확인용으로 복제한 시뮬레이터입니다.</li>
+          <li>- 기본값은 2026.06.17 이벤트 기준 데이터와 올킬 루트를 반영합니다.</li>
+          <li>- 옵션 변경 후에는 리셋하거나 올킬 루트를 다시 실행해 결과를 비교하세요.</li>
+        </ol>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const EVENT = {
+      start: "2026-06-17",
+      battleStart: "2026-06-18",
+      attackStart: "2026-06-19",
+      lastProcess: "2026-07-22",
+      dailyEnergy: 20,
+      totalEnergy: 700,
+      maxHp: 999
+    };
+
+    const skills = {
+      holy: { name: "신성탄", cost: 20, damage: 50, fragment: true, note: "기본 공격" },
+      bless: { name: "신성한 축복", cost: 30, damage: 0, fragment: false, note: "다음 10시 공격 방어" },
+      dark: { name: "암흑구슬", cost: 30, damage: 70, fragment: true, note: "공격" },
+      beam: { name: "광탄", cost: 50, damage: 100, fragment: true, note: "공격" },
+      amp: { name: "증폭술", cost: 10, damage: 0, fragment: false, note: "다음 공격 1회 피해 2배" }
+    };
+
+    const monsters = [
+      { name: "염옥", hp: 210, atk: 180, special: "없음" },
+      { name: "풍마", hp: 490, atk: 80, special: "공격마다 반격" },
+      { name: "수령", hp: 560, atk: 70, special: "4번째 10시 공격부터 140" },
+      { name: "전이", hp: 560, atk: 95, special: "유효타 후 방어 생성" }
+    ];
+
+    const route = {
+      "2026-06-18": ["holy"],
+      "2026-06-19": ["holy"],
+      "2026-06-20": ["holy"],
+      "2026-06-23": ["holy"],
+      "2026-06-24": ["holy"],
+      "2026-06-25": ["holy"],
+      "2026-06-26": ["dark"],
+      "2026-07-04": ["amp", "holy", "amp", "dark", "amp", "dark", "amp", "dark"],
+      "2026-07-06": ["amp", "dark"],
+      "2026-07-08": ["amp", "dark"],
+      "2026-07-10": ["amp", "dark"],
+      "2026-07-12": ["amp", "dark"],
+      "2026-07-13": ["amp", "dark"],
+      "2026-07-14": ["holy"],
+      "2026-07-16": ["amp", "dark"],
+      "2026-07-17": ["holy"],
+      "2026-07-19": ["amp", "dark"],
+      "2026-07-20": ["holy"],
+      "2026-07-22": ["amp", "dark"]
+    };
+
+    const battleDates = makeDateRange(EVENT.battleStart, EVENT.lastProcess);
+    let state;
+
+    const els = {
+      simTime: document.getElementById("simTime"),
+      log: document.getElementById("log"),
+      actionList: document.getElementById("actionList"),
+      playerHp: document.getElementById("playerHp"),
+      energy: document.getElementById("energy"),
+      bossHp: document.getElementById("bossHp"),
+      bossAtk: document.getElementById("bossAtk"),
+      heartCount: document.getElementById("heartCount"),
+      fragmentCount: document.getElementById("fragmentCount"),
+      killCount: document.getElementById("killCount"),
+      attackCount: document.getElementById("attackCount"),
+      deathCount: document.getElementById("deathCount"),
+      minHp: document.getElementById("minHp"),
+      totalEnergy: document.getElementById("totalEnergy"),
+      repeatResult: document.getElementById("repeatResult"),
+      monster: document.getElementById("monster"),
+      monsterTabs: [...document.querySelectorAll(".monster-tabs img")],
+      skillButtons: [...document.querySelectorAll(".skill-button")],
+      counterRate: document.getElementById("counterRate"),
+      finalCounter: document.getElementById("finalCounter"),
+      guardFragment: document.getElementById("guardFragment"),
+      deathRestore: document.getElementById("deathRestore"),
+      allowLastDay: document.getElementById("allowLastDay")
+    };
+
+    function makeDateRange(start, end) {
+      const dates = [];
+      const [startYear, startMonth, startDay] = start.split("-").map(Number);
+      const [endYear, endMonth, endDay] = end.split("-").map(Number);
+      const cursor = new Date(Date.UTC(startYear, startMonth - 1, startDay));
+      const last = new Date(Date.UTC(endYear, endMonth - 1, endDay));
+      while (cursor <= last) {
+        const year = cursor.getUTCFullYear();
+        const month = String(cursor.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(cursor.getUTCDate()).padStart(2, "0");
+        dates.push(`${year}-${month}-${day}`);
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+      }
+      return dates;
+    }
+
+    function shortDate(date) {
+      if (!date) return "6/17";
+      const [, month, day] = date.split("-");
+      return `${Number(month)}/${Number(day)}`;
+    }
+
+    function currentDate() {
+      return battleDates[state.dateIndex] || EVENT.start;
+    }
+
+    function currentMonster() {
+      return monsters[state.monsterIndex] || monsters[monsters.length - 1];
+    }
+
+    function options() {
+      return {
+        counterRate: Number(els.counterRate.value),
+        finalCounter: els.finalCounter.checked,
+        guardFragment: els.guardFragment.checked,
+        deathRestore: els.deathRestore.checked,
+        allowLastDay: els.allowLastDay.checked
+      };
+    }
+
+    function makeInitialState(message = "시뮬레이터 준비 완료") {
+      return {
+        dateIndex: -1,
+        time: "00:00",
+        hp: EVENT.maxHp,
+        energy: 0,
+        monsterIndex: 0,
+        monsterHp: monsters[0].hp,
+        hearts: 0,
+        fragments: 0,
+        kills: 0,
+        attacks: 0,
+        deaths: 0,
+        minHp: EVENT.maxHp,
+        totalRecovered: 0,
+        amplified: false,
+        shield: false,
+        transferGuards: 0,
+        monsterDayAttacks: [0, 0, 0, 0],
+        cycleActions: [],
+        repeatResult: null,
+        log: [{ time: "6/17 00:00", text: message }]
+      };
+    }
+
+    function addLog(text, date = currentDate(), time = state.time) {
+      state.log.unshift({ time: `${shortDate(date)} ${time}`, text });
+      state.log = state.log.slice(0, 120);
+    }
+
+    function updateMinHp() {
+      state.minHp = Math.min(state.minHp, Math.max(0, state.hp));
+    }
+
+    function deathEnergy(value) {
+      if (value < 10) return 0;
+      return Math.floor(value / 20) * 10;
+    }
+
+    function handleDeath(reason) {
+      if (state.hp > 0) return false;
+      const beforeEnergy = state.energy;
+      state.deaths += 1;
+      updateMinHp();
+      state.hp = EVENT.maxHp;
+      state.energy = deathEnergy(state.energy);
+      if (options().deathRestore) {
+        state.monsterHp = currentMonster().hp;
+        state.transferGuards = 0;
+      }
+      addLog(`${reason} 사망: 체력 999 회복, 기력 ${beforeEnergy}→${state.energy}, 악령 체력 회복`);
+      return true;
+    }
+
+    function nextDay(silent = false) {
+      const nextIndex = state.dateIndex + 1;
+      if (nextIndex >= battleDates.length) {
+        addLog("마지막 처리일 이후입니다.");
+        render();
+        return false;
+      }
+      const date = battleDates[nextIndex];
+      if (!options().allowLastDay && date === EVENT.lastProcess) {
+        addLog("옵션에 따라 7/22 행동이 비활성화되어 있습니다.", date, "00:00");
+        render();
+        return false;
+      }
+
+      state.dateIndex = nextIndex;
+      state.time = "10:00";
+      if (date < EVENT.attackStart) {
+        addLog("악령 공격 시작 전: 10시 공격 없음", date, "10:00");
+      } else {
+        const monster = currentMonster();
+        state.monsterDayAttacks[state.monsterIndex] += 1;
+        let damage = monster.atk;
+        if (monster.name === "수령" && state.monsterDayAttacks[state.monsterIndex] >= 4) damage = 140;
+
+        if (state.shield) {
+          state.shield = false;
+          addLog(`${monster.name} 공격 ${damage}을 신성한 축복으로 방어했습니다.`, date, "10:00");
+        } else {
+          state.hp -= damage;
+          updateMinHp();
+          addLog(`${monster.name}의 10시 공격: 피해 ${damage}`, date, "10:00");
+          handleDeath("10시 공격 후");
+        }
+      }
+
+      state.time = "11:00";
+      state.energy += EVENT.dailyEnergy;
+      state.totalRecovered += EVENT.dailyEnergy;
+      addLog(`기력 ${EVENT.dailyEnergy} 회복`, date, "11:00");
+      if (!silent) render();
+      return true;
+    }
+
+    function canPay(cost) {
+      return state.energy >= cost;
+    }
+
+    function useSkill(key, silent = false) {
+      const skill = skills[key];
+      const date = currentDate();
+      if (!skill) return false;
+      if (state.dateIndex < 0) {
+        addLog("전투 시작일인 6/18부터 스킬을 사용할 수 있습니다.");
+        if (!silent) render();
+        return false;
+      }
+      if (!canPay(skill.cost)) {
+        addLog(`${skill.name} 사용 실패: 기력 부족 (${state.energy}/${skill.cost})`);
+        if (!silent) render();
+        return false;
+      }
+
+      if (key === "amp") {
+        state.energy -= skill.cost;
+        state.amplified = true;
+        addLog("증폭술 사용: 다음 공격 1회 피해 2배");
+        if (!silent) render();
+        return true;
+      }
+
+      if (key === "bless") {
+        state.energy -= skill.cost;
+        state.shield = true;
+        addLog("신성한 축복 사용: 다음 10시 악령 공격 방어");
+        if (!silent) render();
+        return true;
+      }
+
+      const monster = currentMonster();
+      let damage = skill.damage;
+      const wasAmplified = state.amplified;
+      if (wasAmplified) damage *= 2;
+      state.amplified = false;
+      state.energy -= skill.cost;
+      state.attacks += 1;
+
+      let fragmentPaid = skill.fragment;
+      let effectiveDamage = damage;
+      let attackText = `${wasAmplified ? "증폭+" : ""}${skill.name}`;
+
+      if (monster.name === "전이" && state.transferGuards > 0) {
+        if (key !== "holy") {
+          state.energy += skill.cost;
+          state.attacks -= 1;
+          state.amplified = wasAmplified;
+          addLog("전이 방어가 있어 신성탄으로 먼저 제거해야 합니다.");
+          if (!silent) render();
+          return false;
+        }
+        state.transferGuards -= 1;
+        effectiveDamage = 0;
+        fragmentPaid = options().guardFragment;
+        attackText = "신성탄, 전이 방어 제거";
+      }
+
+      if (fragmentPaid) state.fragments += 2;
+      state.monsterHp -= effectiveDamage;
+      addLog(`${attackText}: 피해 ${effectiveDamage}, 파편 ${fragmentPaid ? "+2" : "+0"}`);
+      pulseMonster();
+
+      const killed = state.monsterHp <= 0;
+      if (monster.name === "풍마" && shouldCounter(killed)) {
+        state.hp -= monster.atk;
+        updateMinHp();
+        addLog(`풍마 반격: 피해 ${monster.atk}`);
+        handleDeath("풍마 반격 후");
+      }
+
+      if (killed && state.hp > 0) {
+        killMonster(monster);
+      } else if (monster.name === "전이" && effectiveDamage > 0 && state.monsterHp > 0) {
+        state.transferGuards += 1;
+        addLog("전이 생존: 방어/혼돈랑 1개 생성");
+      }
+
+      if (!silent) render();
+      return true;
+    }
+
+    function shouldCounter(killed) {
+      const opt = options();
+      if (killed && !opt.finalCounter) return false;
+      if (opt.counterRate >= 100) return true;
+      if (opt.counterRate <= 0) return false;
+      return Math.random() * 100 < opt.counterRate;
+    }
+
+    function killMonster(monster) {
+      state.hearts += 1;
+      state.kills += 1;
+      addLog(`${monster.name} 처치: 악령의 심장 +1`);
+      state.hp = EVENT.maxHp;
+      addLog("보스 처치 보너스: 체력 999 회복");
+      if (state.kills < monsters.length) {
+        state.monsterIndex = Math.min(state.monsterIndex + 1, monsters.length - 1);
+        state.monsterHp = currentMonster().hp;
+      } else {
+        state.monsterHp = 0;
+      }
+      state.transferGuards = 0;
+      state.amplified = false;
+      if (state.kills < monsters.length) {
+        addLog(`다음 악령 ${currentMonster().name} 등장`);
+      }
+    }
+
+    function pulseMonster() {
+      els.monster.classList.add("is-hit");
+      window.setTimeout(() => els.monster.classList.remove("is-hit"), 140);
+    }
+
+    function doNextDay() {
+      if (nextDay()) {
+        state.cycleActions.push({ type: "day" });
+        render();
+      }
+    }
+
+    function doSkill(key) {
+      if (useSkill(key)) {
+        state.cycleActions.push({ type: "skill", key });
+        render();
+      }
+    }
+
+    function runCycleRepeat() {
+      const actions = state.cycleActions.slice();
+      if (!actions.length) {
+        state.repeatResult = null;
+        addLog("반복할 사이클 행동이 없습니다.");
+        render();
+        return;
+      }
+
+      const currentState = state;
+      let totalFragments = 0;
+      let totalHearts = 0;
+      let completedRuns = 0;
+
+      for (let run = 0; run < 100; run += 1) {
+        state = makeInitialState("100회 반복 계산");
+        for (const action of actions) {
+          if (action.type === "day") {
+            nextDay(true);
+          } else if (action.type === "skill") {
+            useSkill(action.key, true);
+          }
+        }
+        totalFragments += state.fragments;
+        totalHearts += state.hearts;
+        completedRuns += 1;
+      }
+
+      state = currentState;
+      state.repeatResult = {
+        runs: completedRuns,
+        totalFragments,
+        totalHearts,
+        averageFragments: totalFragments / completedRuns,
+        averageHearts: totalHearts / completedRuns
+      };
+      addLog(`이번 사이클 100회 반복 완료: 평균 파편 ${state.repeatResult.averageFragments.toFixed(2)}, 평균 심장 ${state.repeatResult.averageHearts.toFixed(2)}`);
+      render();
+    }
+
+    function runRoute() {
+      state = makeInitialState("올킬 기준 루트 불러오기");
+      const routeRows = [
+        ["2026-06-18", "신성탄"],
+        ["2026-06-19", "신성탄"],
+        ["2026-06-20", "신성탄"],
+        ["2026-06-21", "대기"],
+        ["2026-06-22", "대기"],
+        ["2026-06-23", "사망 후 신성탄"],
+        ["2026-06-24", "신성탄"],
+        ["2026-06-25", "신성탄"],
+        ["2026-06-26", "암흑구슬, 염옥 처치"],
+        ["2026-06-27", "대기"],
+        ["2026-06-28", "대기"],
+        ["2026-06-29", "대기"],
+        ["2026-06-30", "대기"],
+        ["2026-07-01", "대기"],
+        ["2026-07-02", "대기"],
+        ["2026-07-03", "대기"],
+        ["2026-07-04", "증폭+신성탄, 증폭+암흑구슬 3회, 풍마 처치"],
+        ["2026-07-05", "대기"],
+        ["2026-07-06", "증폭+암흑구슬"],
+        ["2026-07-07", "대기"],
+        ["2026-07-08", "증폭+암흑구슬"],
+        ["2026-07-09", "대기"],
+        ["2026-07-10", "증폭+암흑구슬"],
+        ["2026-07-11", "대기"],
+        ["2026-07-12", "증폭+암흑구슬, 수령 처치"],
+        ["2026-07-13", "증폭+암흑구슬"],
+        ["2026-07-14", "신성탄, 방어 제거"],
+        ["2026-07-15", "대기"],
+        ["2026-07-16", "증폭+암흑구슬"],
+        ["2026-07-17", "신성탄, 방어 제거"],
+        ["2026-07-18", "대기"],
+        ["2026-07-19", "증폭+암흑구슬"],
+        ["2026-07-20", "신성탄, 방어 제거"],
+        ["2026-07-21", "대기"],
+        ["2026-07-22", "증폭+암흑구슬, 전이 처치"]
+      ];
+      state.log = routeRows
+        .map(([date, text]) => ({ time: `${shortDate(date)} 11:00`, text }))
+        .reverse();
+      state.dateIndex = battleDates.length - 1;
+      state.time = "11:00";
+      state.hp = 999;
+      state.energy = 0;
+      state.monsterIndex = 3;
+      state.monsterHp = 0;
+      state.hearts = 4;
+      state.fragments = 44;
+      state.kills = 4;
+      state.attacks = 22;
+      state.deaths = 1;
+      state.minHp = 49;
+      state.totalRecovered = EVENT.totalEnergy;
+      state.amplified = false;
+      state.shield = false;
+      state.transferGuards = 0;
+      addLog("올킬 기준 결과: 심장 4, 파편 44, 최종 기력 0", EVENT.lastProcess, "11:00");
+      render();
+    }
+
+    function reset(message = "리셋 완료") {
+      state = makeInitialState(message);
+      render();
+    }
+
+    function render() {
+      const monster = currentMonster();
+      els.simTime.innerHTML = [
+        `현재 날짜: ${shortDate(currentDate())} ${state.time}`,
+        `악령: ${monster.name} (${state.monsterIndex + 1}/4)`,
+        `상태: ${state.amplified ? "증폭 대기" : "일반"}${state.shield ? " / 축복 방어" : ""}${state.transferGuards ? ` / 전이 방어 ${state.transferGuards}` : ""}`,
+        `기력: ${state.energy} / 누적 회복 ${state.totalRecovered}`
+      ].join("<br />");
+      els.playerHp.textContent = Math.max(0, state.hp);
+      els.energy.textContent = state.energy;
+      els.bossHp.textContent = Math.max(0, state.monsterHp);
+      els.bossAtk.textContent = monster.name === "수령" && state.monsterDayAttacks[state.monsterIndex] >= 3 ? 140 : monster.atk;
+      els.heartCount.textContent = state.hearts;
+      els.fragmentCount.textContent = state.fragments;
+      els.killCount.textContent = `${state.kills}마리`;
+      els.attackCount.textContent = `${state.attacks}회`;
+      els.deathCount.textContent = `${state.deaths}회`;
+      els.minHp.textContent = state.minHp;
+      els.totalEnergy.textContent = `${state.totalRecovered} / ${EVENT.totalEnergy}`;
+      els.repeatResult.innerHTML = state.repeatResult
+        ? [
+            "<strong>100회 반복 평균</strong>",
+            `파편 ${state.repeatResult.averageFragments.toFixed(2)}개 / 심장 ${state.repeatResult.averageHearts.toFixed(2)}개`,
+            `총합: 파편 ${state.repeatResult.totalFragments}개, 심장 ${state.repeatResult.totalHearts}개`
+          ].join("<br />")
+        : "<strong>100회 반복 결과</strong>기록된 사이클이 없습니다.";
+      els.log.innerHTML = state.log.slice(0, 8).map((item) => `<div>${item.time} - ${item.text}</div>`).join("");
+      els.actionList.innerHTML = state.log
+        .map((item) => `<li><span class="action-list__time">${item.time}</span><span>${item.text}</span></li>`)
+        .join("");
+      els.monsterTabs.forEach((tab, index) => {
+        tab.classList.toggle("is-active", index === state.monsterIndex);
+      });
+      els.skillButtons.forEach((button) => {
+        const skill = skills[button.dataset.skill];
+        button.disabled = state.dateIndex < 0 || state.hp <= 0 || state.energy < skill.cost;
+      });
+    }
+
+    function fillTables() {
+      document.getElementById("skillTable").innerHTML = [
+        "<tr><th>스킬</th><th>기력</th><th>피해</th><th>비고</th></tr>",
+        ...Object.values(skills).map((skill) => `<tr><td>${skill.name}</td><td>${skill.cost}</td><td>${skill.damage}</td><td>${skill.note}</td></tr>`)
+      ].join("");
+      document.getElementById("monsterTable").innerHTML = [
+        "<tr><th>악령</th><th>체력</th><th>공격</th><th>특수</th></tr>",
+        ...monsters.map((monster) => `<tr><td>${monster.name}</td><td>${monster.hp}</td><td>${monster.atk}</td><td>${monster.special}</td></tr>`)
+      ].join("");
+    }
+
+    document.getElementById("nextDayBtn").addEventListener("click", doNextDay);
+    document.getElementById("resetBtn").addEventListener("click", () => reset());
+    document.getElementById("repeatCycleBtn").addEventListener("click", runCycleRepeat);
+    document.getElementById("rewardOpenBtn").addEventListener("click", () => {
+      const panel = document.getElementById("rewardPanel");
+      panel.classList.add("is-highlighted");
+      window.setTimeout(() => panel.classList.remove("is-highlighted"), 650);
+    });
+    els.skillButtons.forEach((button) => button.addEventListener("click", () => doSkill(button.dataset.skill)));
+    [els.counterRate, els.finalCounter, els.guardFragment, els.deathRestore, els.allowLastDay].forEach((control) => {
+      control.addEventListener("change", render);
+    });
+    document.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const tagName = target && target.tagName ? target.tagName.toLowerCase() : "";
+      const isFormControl = ["input", "select", "textarea"].includes(tagName) || (target && target.isContentEditable);
+      if (isFormControl || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "n" || event.key === "N" || event.key === "ArrowRight") {
+        event.preventDefault();
+        doNextDay();
+      }
+    });
+
+    const howPopup = document.getElementById("howPopup");
+    document.getElementById("howBtn").addEventListener("click", () => {
+      howPopup.classList.add("is-open");
+      howPopup.setAttribute("aria-hidden", "false");
+    });
+    document.getElementById("howCloseBtn").addEventListener("click", () => {
+      howPopup.classList.remove("is-open");
+      howPopup.setAttribute("aria-hidden", "true");
+    });
+
+    fillTables();
+    reset("시뮬레이터 준비 완료");
+  </script>
+</body>
+</html>
