@@ -78,10 +78,19 @@
     }
     .panel h2 { margin-bottom: 10px; color: #ffe2a2; font-size: 17px; }
     .control-panel { right: 24px; top: 92px; width: 320px; }
-    .action-panel { left: 24px; top: 92px; width: 340px; }
+    .action-panel { left: 24px; top: 150px; width: 340px; z-index: 100; }
     .reward-panel { right: 24px; top: 570px; width: 320px; border-color: rgba(255, 213, 126, .62); }
     .reward-panel.is-highlighted { box-shadow: 0 0 0 2px rgba(255, 207, 103, .52), 0 18px 40px rgba(0,0,0,.48), inset 0 0 18px rgba(255,180,67,.14); }
-    .info-panel { left: 24px; top: 545px; width: 340px; max-height: 430px; overflow: auto; }
+    .info-panel { left: 24px; top: 92px; width: 340px; z-index: 130; }
+    .info-panel__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .info-panel__header h2 { margin-bottom: 0; }
+    .info-toggle {
+      width: 58px; height: 28px; border: 1px solid #8c6a32;
+      background: linear-gradient(#3a2817, #100c08); color: #fff1cc;
+      font-size: 12px; font-weight: 800;
+    }
+    .info-panel__body { display: none; max-height: 430px; overflow: auto; margin-top: 10px; }
+    .info-panel.is-open .info-panel__body { display: block; }
     .sim-time { margin-bottom: 12px; color: #f7f1e6; font-size: 13px; line-height: 1.55; }
     .panel-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .panel-actions button, .wide-button {
@@ -98,10 +107,6 @@
     .option-grid label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #ded6c8; font-size: 12px; }
     .option-grid select { width: 92px; height: 28px; border: 1px solid #6b5129; background: #110d09; color: #fff1cc; }
     .option-grid input { accent-color: #c9a04c; }
-    .log {
-      margin-top: 12px; max-height: 118px; overflow: auto; padding: 9px; border: 1px solid rgba(255,255,255,.12);
-      background: rgba(0,0,0,.38); color: #d9d3c7; font-size: 12px; line-height: 1.55;
-    }
     .action-list { display: grid; gap: 8px; max-height: 390px; overflow: auto; list-style: none; }
     .action-list li {
       display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 9px 10px;
@@ -149,39 +154,44 @@
       </div>
     </nav>
 
+    <aside class="panel info-panel" aria-label="기본 데이터">
+      <div class="info-panel__header">
+        <h2>기본 데이터</h2>
+        <button type="button" class="info-toggle" id="infoToggleBtn" aria-expanded="false">열기</button>
+      </div>
+      <div class="info-panel__body" id="infoPanelBody">
+        <div class="data-block">
+          <h3>이벤트</h3>
+          <table class="mini-table">
+            <tr><th>기간</th><td>2026.06.17 ~ 2026.07.21</td></tr>
+            <tr><th>기력 회복</th><td>2026.06.18 ~ 2026.07.22</td></tr>
+            <tr><th>악령 공격</th><td>옵션에서 선택한 날짜부터</td></tr>
+            <tr><th>순서</th><td>선택한 최초 공격일 전에는 11시 기력 +20만, 이후 10시 공격 → 사망 체크 → 11시 기력 +20 → 스킬</td></tr>
+            <tr><th>총 기력</th><td>700</td></tr>
+          </table>
+        </div>
+        <div class="data-block">
+          <h3>스킬</h3>
+          <table class="mini-table" id="skillTable"></table>
+        </div>
+        <div class="data-block">
+          <h3>악령</h3>
+          <table class="mini-table" id="monsterTable"></table>
+        </div>
+        <div class="data-block">
+          <h3>올킬 기준 결과</h3>
+          <table class="mini-table">
+            <tr><th>처치/보상</th><td>4마리, 심장 4개, 파편 44개</td></tr>
+            <tr><th>전투</th><td>공격 22회, 사망 1회, 최저 체력 49</td></tr>
+            <tr><th>최종</th><td>기력 0, 체력 999</td></tr>
+          </table>
+        </div>
+      </div>
+    </aside>
+
     <aside class="panel action-panel" aria-label="진행 기록">
       <h2>진행 기록</h2>
       <ol class="action-list" id="actionList" aria-live="polite"></ol>
-    </aside>
-
-    <aside class="panel info-panel" aria-label="기본 데이터">
-      <h2>기본 데이터</h2>
-      <div class="data-block">
-        <h3>이벤트</h3>
-        <table class="mini-table">
-          <tr><th>기간</th><td>2026.06.17 ~ 2026.07.21</td></tr>
-          <tr><th>기력 회복</th><td>2026.06.18 ~ 2026.07.22</td></tr>
-          <tr><th>악령 공격</th><td>2026.06.19부터</td></tr>
-          <tr><th>순서</th><td>6/18은 11시 기력 +20만, 6/19부터 10시 공격 → 사망 체크 → 11시 기력 +20 → 스킬</td></tr>
-          <tr><th>총 기력</th><td>700</td></tr>
-        </table>
-      </div>
-      <div class="data-block">
-        <h3>스킬</h3>
-        <table class="mini-table" id="skillTable"></table>
-      </div>
-      <div class="data-block">
-        <h3>악령</h3>
-        <table class="mini-table" id="monsterTable"></table>
-      </div>
-      <div class="data-block">
-        <h3>올킬 기준 결과</h3>
-        <table class="mini-table">
-          <tr><th>처치/보상</th><td>4마리, 심장 4개, 파편 44개</td></tr>
-          <tr><th>전투</th><td>공격 22회, 사망 1회, 최저 체력 49</td></tr>
-          <tr><th>최종</th><td>기력 0, 체력 999</td></tr>
-        </table>
-      </div>
     </aside>
 
     <aside class="panel control-panel" aria-label="시뮬레이터 조작">
@@ -194,13 +204,13 @@
       <button type="button" class="wide-button" id="repeatCycleBtn">이번 사이클 100회 반복</button>
       <button type="button" class="wide-button" id="rewardOpenBtn">얻은 보상 보기</button>
       <div class="option-grid">
+        <label>악령 최초 공격 <select id="attackStartDate"></select></label>
         <label>풍마 반격 확률 <select id="counterRate"><option value="100">100%</option><option value="50" selected>50%</option><option value="0">0%</option></select></label>
         <label>풍마 막타 반격 <input type="checkbox" id="finalCounter" /></label>
         <label>전이 방어 제거 파편 <input type="checkbox" id="guardFragment" checked /></label>
         <label>사망 시 악령 체력 회복 <input type="checkbox" id="deathRestore" checked /></label>
         <label>7/22 행동 가능 <input type="checkbox" id="allowLastDay" checked /></label>
       </div>
-      <div class="log" id="log" aria-live="polite"></div>
     </aside>
 
     <aside class="panel reward-panel" id="rewardPanel" aria-label="얻은 보상">
@@ -263,7 +273,7 @@
           <button type="button" class="how-popup__close" id="howCloseBtn">X</button>
         </div>
         <div class="how-popup__body">
-          <p><strong>처리 순서</strong>: 6/18은 11시 기력 +20만 적용, 6/19부터 10시 악령 공격 → 사망 체크 → 11시 기력 +20 → 스킬 사용 → 악령 처치 체크</p>
+          <p><strong>처리 순서</strong>: 선택한 최초 공격일 전에는 11시 기력 +20만 적용, 이후 10시 악령 공격 → 사망 체크 → 11시 기력 +20 → 스킬 사용 → 악령 처치 체크</p>
           <p><strong>보상</strong>: 공격 스킬 사용 시 파편 2개, 악령 처치 시 심장 1개를 얻습니다.</p>
           <p><strong>사망</strong>: 체력과 악령 체력이 회복되고, 기력은 절반 단위로 손실됩니다.</p>
           <p><strong>전이</strong>: 유효타 후 생존하면 방어가 생성되며, 신성탄으로 방어를 제거해야 합니다.</p>
@@ -336,8 +346,9 @@
 
     const els = {
       simTime: document.getElementById("simTime"),
-      log: document.getElementById("log"),
       actionList: document.getElementById("actionList"),
+      infoPanel: document.querySelector(".info-panel"),
+      infoToggleBtn: document.getElementById("infoToggleBtn"),
       playerHp: document.getElementById("playerHp"),
       energy: document.getElementById("energy"),
       bossHp: document.getElementById("bossHp"),
@@ -353,6 +364,7 @@
       monster: document.getElementById("monster"),
       monsterTabs: [...document.querySelectorAll(".monster-tabs img")],
       skillButtons: [...document.querySelectorAll(".skill-button")],
+      attackStartDate: document.getElementById("attackStartDate"),
       counterRate: document.getElementById("counterRate"),
       finalCounter: document.getElementById("finalCounter"),
       guardFragment: document.getElementById("guardFragment"),
@@ -392,6 +404,7 @@
 
     function options() {
       return {
+        attackStart: els.attackStartDate.value || EVENT.attackStart,
         counterRate: Number(els.counterRate.value),
         finalCounter: els.finalCounter.checked,
         guardFragment: els.guardFragment.checked,
@@ -470,7 +483,7 @@
 
       state.dateIndex = nextIndex;
       state.time = "10:00";
-      if (date < EVENT.attackStart) {
+      if (date < options().attackStart) {
         addLog("악령 공격 시작 전: 10시 공격 없음", date, "10:00");
       } else {
         const monster = currentMonster();
@@ -762,7 +775,6 @@
             `총합: 파편 ${state.repeatResult.totalFragments}개, 심장 ${state.repeatResult.totalHearts}개`
           ].join("<br />")
         : "<strong>100회 반복 결과</strong>기록된 사이클이 없습니다.";
-      els.log.innerHTML = state.log.slice(0, 8).map((item) => `<div>${item.time} - ${item.text}</div>`).join("");
       els.actionList.innerHTML = state.log
         .map((item) => `<li><span class="action-list__time">${item.time}</span><span>${item.text}</span></li>`)
         .join("");
@@ -786,6 +798,12 @@
       ].join("");
     }
 
+    function fillAttackStartOptions() {
+      els.attackStartDate.innerHTML = battleDates
+        .map((date) => `<option value="${date}"${date === EVENT.attackStart ? " selected" : ""}>${shortDate(date)}</option>`)
+        .join("");
+    }
+
     document.getElementById("nextDayBtn").addEventListener("click", doNextDay);
     document.getElementById("resetBtn").addEventListener("click", () => reset());
     document.getElementById("repeatCycleBtn").addEventListener("click", runCycleRepeat);
@@ -794,8 +812,13 @@
       panel.classList.add("is-highlighted");
       window.setTimeout(() => panel.classList.remove("is-highlighted"), 650);
     });
+    els.infoToggleBtn.addEventListener("click", () => {
+      const isOpen = els.infoPanel.classList.toggle("is-open");
+      els.infoToggleBtn.textContent = isOpen ? "닫기" : "열기";
+      els.infoToggleBtn.setAttribute("aria-expanded", String(isOpen));
+    });
     els.skillButtons.forEach((button) => button.addEventListener("click", () => doSkill(button.dataset.skill)));
-    [els.counterRate, els.finalCounter, els.guardFragment, els.deathRestore, els.allowLastDay].forEach((control) => {
+    [els.attackStartDate, els.counterRate, els.finalCounter, els.guardFragment, els.deathRestore, els.allowLastDay].forEach((control) => {
       control.addEventListener("change", render);
     });
     document.addEventListener("keydown", (event) => {
@@ -820,6 +843,7 @@
     });
 
     fillTables();
+    fillAttackStartOptions();
     reset("시뮬레이터 준비 완료");
   </script>
 </body>
